@@ -128,7 +128,7 @@ async function telaInicio(){
     <div class="chips">${[["todas","Todas"],["andamento","Em andamento"],["finalizada","Finalizadas"]].map(([k,t])=>`<button class="chip ${filtroIni===k?"on":""}" data-f="${k}">${t}</button>`).join("")}</div>
     <div id="lst"></div>
     <div class="bottom"><div class="in"><button class="btn pri big" id="nova">＋ Nova inspeção</button></div></div>`;
-  const desenhar=()=>{const q=buscaIni.trim()?R.slug(buscaIni):"";const l=lista.filter(i=>(filtroIni==="todas"||(filtroIni==="finalizada"?i.status==="finalizada":i.status!=="finalizada"))&&(!q||R.slug([num(i),i.restaurante,i.unidade,i.fornecedor,i.avaliador,i.tipo].join(" ")).includes(q)));
+  const desenhar=()=>{const q=buscaIni.trim()?R.slug(buscaIni):"";const l=lista.filter(i=>(filtroIni==="todas"||(filtroIni==="finalizada"?i.status==="finalizada":i.status!=="finalizada"))&&(!q||R.slug([num(i),i.restaurante,i.unidade,i.fornecedor,i.avaliador,i.tipo||""].join(" ")).includes(q)));
     $("#lst").innerHTML=l.length?l.map(i=>{const st=estat(i);return `<button class="card insp" data-id="${i.id}"><div class="l1"><span class="num">Nº ${num(i)} · ${isoBr(i.data)} ${esc(i.hora||"")}</span><span class="tag ${i.status==="finalizada"?"ok":"rasc"}">${i.status==="finalizada"?"Finalizada":"Em andamento"}</span></div>
       <div class="nm">${esc(i.restaurante)}</div><div class="small muted">${esc(i.unidade)} · ${esc(i.fornecedor)}</div>
       <div class="small" style="margin-top:6px">${st.aval}/${ITENS.length} avaliados · <span class="${st.NC?"bad":""}">${st.NC} NC</span> · ${nFotos(i.id)} fotos${st.pct!=null?` · ${Math.round(st.pct*100)}% conforme`:""}</div>
@@ -147,7 +147,7 @@ function estat(i){const s={C:0,NC:0,NA:0,aval:0,alta:0};for(const it of ITENS){c
 async function telaDados(i){
   const nova=!i;const lista=await allInsp();const c=cfg();
   const uniq=k=>[...new Set(lista.map(x=>x[k]).filter(Boolean))].sort();
-  const v=i||{unidade:"",restaurante:"",fornecedor:"",data:hoje(),hora:agoraHora(),avaliador:c.nome||"",tipo:"",obsGerais:""};
+  const v=i||{unidade:"",restaurante:"",fornecedor:"",data:hoje(),hora:agoraHora(),avaliador:c.nome||"",obsGerais:""};
   const unidades=Object.keys(B.restaurantes);
   const restOpts=u=>{const l=B.restaurantes[u]||[];return `<option value="">Selecione…</option>${l.map(r=>`<option ${v.restaurante===r?"selected":""}>${esc(r)}</option>`).join("")}<option value="__outro" ${v.restaurante&&u&&!l.includes(v.restaurante)?"selected":""}>Outro (digitar)</option>`};
   const outro=v.restaurante&&!(B.restaurantes[v.unidade]||[]).includes(v.restaurante);
@@ -160,7 +160,6 @@ async function telaDados(i){
     <div class="row"><label class="fld" data-k="data"><span>Data <em>*</em></span><input type="text" id="fData" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${isoBr(v.data)}"></label>
     <label class="fld" data-k="hora"><span>Horário <em>*</em></span><input type="text" id="fHora" inputmode="numeric" placeholder="hh:mm" maxlength="5" value="${esc(v.hora)}"></label></div>
     <label class="fld" data-k="avaliador"><span>Responsável pela avaliação <em>*</em></span><input type="text" id="fAval" value="${esc(v.avaliador)}" maxlength="80"></label>
-    <label class="fld" data-k="tipo"><span>Tipo de inspeção <em>*</em></span><input type="text" id="fTipo" list="dlTipo" value="${esc(v.tipo)}" maxlength="60" autocomplete="off" placeholder="Digite (o app lembra os tipos já usados)"><datalist id="dlTipo">${uniq("tipo").map(x=>`<option value="${esc(x)}">`).join("")}</datalist></label>
     <label class="fld"><span>Observações gerais</span><textarea id="fObs" maxlength="2000">${esc(v.obsGerais)}</textarea></label>
    </div>
    <div class="row" style="margin:14px 0 30px"><button class="btn" id="voltar" style="flex:.5">Voltar</button><button class="btn pri big" id="ok">${nova?"Iniciar checklist →":"Salvar"}</button></div>${nova?"":`<button class="btn danger" id="excluir" style="margin-bottom:30px">Excluir esta inspeção (rascunho)</button>`}`;
@@ -176,11 +175,11 @@ async function telaDados(i){
     for(const f of fotos)await delFoto(f.id);await tx("insp","readwrite",s=>req(s.delete(i.id)));cur=null;toast("Inspeção excluída");go("#")};
   $("#ok").onclick=async()=>{
     const d={unidade:$("#fUni").value,restaurante:$("#fRest").value==="__outro"?$("#fRestO").value.trim():$("#fRest").value,fornecedor:$("#fForn").value.trim(),
-      data:brIso($("#fData").value),hora:/^([01]\d|2[0-3]):[0-5]\d$/.test($("#fHora").value)?$("#fHora").value:"",avaliador:$("#fAval").value.trim(),tipo:$("#fTipo").value.trim(),obsGerais:$("#fObs").value.trim()};
+      data:brIso($("#fData").value),hora:/^([01]\d|2[0-3]):[0-5]\d$/.test($("#fHora").value)?$("#fHora").value:"",avaliador:$("#fAval").value.trim(),obsGerais:$("#fObs").value.trim()};
     const falta=[];document.querySelectorAll(".fld").forEach(f=>f.classList.remove("err"));
     const marca=(k,t)=>{falta.push(t);const f=document.querySelector(`[data-k="${k}"]`);if(f)f.classList.add("err")};
     if(!d.unidade)marca("unidade","Unidade");if(!d.restaurante)marca($("#fRest").value==="__outro"?"restaurante2":"restaurante","Restaurante");if(!d.fornecedor)marca("fornecedor","Fornecedor");
-    if(!d.data)marca("data","Data (dd/mm/aaaa)");if(!d.hora)marca("hora","Horário (hh:mm)");if(!d.avaliador)marca("avaliador","Responsável pela avaliação");if(!d.tipo)marca("tipo","Tipo de inspeção");
+    if(!d.data)marca("data","Data (dd/mm/aaaa)");if(!d.hora)marca("hora","Horário (hh:mm)");if(!d.avaliador)marca("avaliador","Responsável pela avaliação");
     if(falta.length){alerta("Preencha: "+falta.join(", ")+".");return}
     if(!cfg().nome){setCfg({...cfg(),nome:d.avaliador})}
     if(nova){const id=await proximoNumero();cur={id,...d,status:"rascunho",resp:{},criadaEm:Date.now(),historico:[]};fotos=[];limparUrls();log("Inspeção criada",`Nº ${pad(id,6)}`);await putInsp(cur);location.replace("#i/"+id)}
@@ -272,7 +271,7 @@ function pendencias(){
   const ncs=ITENS.filter(it=>(cur.resp[it.n]||{}).r==="NC");
   const semDesc=ncs.filter(it=>!(cur.resp[it.n].irreg||"").trim()),semFoto=ncs.filter(it=>!fotos.some(f=>f.item===it.n));
   const naoAval=ITENS.filter(it=>!(cur.resp[it.n]||{}).r);
-  const cab=["unidade","restaurante","fornecedor","data","hora","avaliador","tipo"].filter(k=>!cur[k]);
+  const cab=["unidade","restaurante","fornecedor","data","hora","avaliador"].filter(k=>!cur[k]);
   return {ncs,semDesc,semFoto,naoAval,cab,bloqueia:semDesc.length+semFoto.length+cab.length>0};
 }
 function telaRevisar(){
@@ -326,7 +325,7 @@ async function gerarZip(){
 }
 const kb=n=>n>1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.round(n/1024)+" KB";
 function textoEnvio(){const st=estat(cur);
-  return `Check Smart · Inspeção ${num(cur)} · ${cur.restaurante} (${cur.unidade})\n\nFornecedor: ${cur.fornecedor}\nData: ${isoBr(cur.data)} ${cur.hora}\nAvaliador: ${cur.avaliador}\nTipo: ${cur.tipo}\nConformidade: ${st.pct==null?"-":Math.round(st.pct*100)+"%"} · ${st.NC} não conformidade(s) · ${fotos.length} foto(s)\n\nArquivo anexo: ${R.nomes.zip(cur)} (planilha Excel + fotos organizadas por item).`}
+  return `Check Smart · Inspeção ${num(cur)} · ${cur.restaurante} (${cur.unidade})\n\nFornecedor: ${cur.fornecedor}\nData: ${isoBr(cur.data)} ${cur.hora}\nAvaliador: ${cur.avaliador}${cur.tipo?`\nTipo: ${cur.tipo}`:""}\nConformidade: ${st.pct==null?"-":Math.round(st.pct*100)+"%"} · ${st.NC} não conformidade(s) · ${fotos.length} foto(s)\n\nArquivo anexo: ${R.nomes.zip(cur)} (planilha Excel + fotos organizadas por item).`}
 function baixar(z){const u=URL.createObjectURL(z.file);const a=document.createElement("a");a.href=u;a.download=z.nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function enviar(via){
   if(!ultimoZip)return;const z=ultimoZip,nomeVia={wa:"WhatsApp",mail:"e-mail"}[via];

@@ -157,7 +157,7 @@ function montarXlsx(o){
   a1.linha([{v:"Dados da inspeção",s:S.sub}]);
   const lin=(r,v,t)=>a1.linha([{v:r,s:S.rot},t?{v,t,s:t==="d"?S.data:S.dh}:{v:v??"",s:S.txt}]);
   lin("Número da inspeção",num);lin("Unidade",i.unidade);lin("Restaurante",i.restaurante);lin("Fornecedor responsável",i.fornecedor);
-  lin("Data da inspeção",i.data,"d");lin("Horário da inspeção",i.hora);lin("Responsável pela avaliação",i.avaliador);lin("Tipo de inspeção",i.tipo);
+  lin("Data da inspeção",i.data,"d");lin("Horário da inspeção",i.hora);lin("Responsável pela avaliação",i.avaliador);if(i.tipo)lin("Tipo de inspeção",i.tipo);
   lin("Observações gerais",i.obsGerais||"");
   lin("Situação","FINALIZADA");lin("Iniciada no app em",localIso(i.criadaEm),"dh");lin("Finalizada em",localIso(i.finalizadaEm),"dh");lin("Relatório gerado em",localIso(+o.geradoEm),"dh");
   a1.vazia();a1.linha([{v:"Arquivos",s:S.sub}]);
