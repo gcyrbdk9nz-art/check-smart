@@ -219,7 +219,7 @@ function telaChecklist(){
     if(t.matches(".obs")){r.obs=t.value;salvar()}});
   L.addEventListener("change",e=>{const t=e.target,n=t.closest(".item")?.dataset.n;if(!n)return;const r=cur.resp[n];
     if(t.matches(".irreg")&&t.value.trim())log("Irregularidade descrita",`Item ${n}`);
-    if(t.matches(".sla")){r.sla=t.value;log("Critério SLA vinculado",`Item ${n}: ${t.value||"nenhum"}`);salvar()}});
+});
   L.addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.bloco")){if(d.open){abertos.add(d.dataset.b);if(!d.querySelector(".item"))d.querySelector(".its").innerHTML=itensDoBloco(d.dataset.b)}else abertos.delete(d.dataset.b)}},true);
   desenharLista();atualizarProg();
 }
@@ -239,7 +239,6 @@ function htmlItem(it){
   const r=cur.resp[it.n]||{},res=r.r||"",ro=cur.status==="finalizada";const fs=nomesProvisorios(it.n);
   const crit={Alta:"alta","Média":"media",Baixa:"baixa"}[it.criticidade]||"";
   const op=(k,t)=>`<button class="opt ${k||"NAV"} ${res===k?"on":""}" data-a="res" data-r="${k}" ${ro?"disabled":""}>${t}</button>`;
-  const slaSel=`<select class="sla" ${ro?"disabled":""}><option value="">Critério de SLA (opcional)…</option>${SLA.grupos.map(g=>`<optgroup label="${esc(g.nome)}">${g.criterios.map(c=>`<option value="${c.id}" ${r.sla===c.id?"selected":""}>${esc(c.nome.slice(0,90))}</option>`).join("")}</optgroup>`).join("")}</select>`;
   const thumbs=fs.length?`<div class="fotos">${fs.map((f,k)=>`<button class="th" data-a="ver" data-id="${f.id}"><img src="${url(f)}" alt="Foto ${k+1}" loading="lazy"><span>FOTO ${pad(k+1,2)}${f.legenda?" ✎":""}</span></button>`).join("")}</div>`:"";
   const cam=ro?"":`<div class="camrow"><button class="btn ${res==="NC"?"pri":""}" data-a="cam" style="min-height:48px">📷 Fotografar</button><button class="btn" data-a="gal" style="min-height:48px">🖼 Galeria</button></div>`;
   return `<div class="item r-${res||"NAV"}" data-n="${esc(it.n)}" id="it-${esc(it.n)}">
@@ -248,7 +247,7 @@ function htmlItem(it){
     <div class="refs">RDC 216: ${esc(it.rdc||"—")} · CVS 3: ${esc(it.cvs||"—")}</div>
     <div class="opts">${op("C","CONFORME")}${op("NC","NÃO CONFORME")}${op("NA","NÃO APLICÁVEL")}${op("","NÃO AVALIADO")}</div>
     ${res==="NC"?`<div class="ncbox"><div class="lbl">Descreva a irregularidade *</div><textarea class="irreg ${(r.irreg||"").trim()?"":"err"}" ${ro?"disabled":""} maxlength="2000" placeholder="O que foi encontrado?">${esc(r.irreg||"")}</textarea>
-      <div class="lbl">Fotos da irregularidade * ${fs.length?`(${fs.length})`:""}</div>${thumbs}${cam}<div class="lbl">Critério de SLA (quando aplicável)</div>${slaSel}</div>`
+      <div class="lbl">Fotos da irregularidade * ${fs.length?`(${fs.length})`:""}</div>${thumbs}${cam}</div>`
       :`${thumbs}${fs.length?cam:""}`}
     ${(r.obs||(res==="NC"&&!ro))?`<div class="lbl small muted" style="margin:8px 0 6px">Observação</div><textarea class="obs" ${ro?"disabled":""} maxlength="2000" placeholder="Opcional">${esc(r.obs||"")}</textarea>`:(ro?"":`<button class="addobs" data-a="obs">＋ Observação${fs.length?"":" ou foto"}</button>`)}
     ${r.em?`<div class="when">Avaliado em ${dh(r.em)}</div>`:""}</div>`;

@@ -180,11 +180,11 @@ function montarXlsx(o){
 
   // 3) Não conformidades
   const ncs=o.itens.filter(it=>(i.resp[it.n]||{}).r==="NC");
-  const H3=["Nº inspeção","Item nº","Código","Bloco","Descrição do item","Criticidade","Irregularidade identificada","Unidade","Restaurante","Fornecedor","Data da ocorrência","Responsável pela avaliação","Fotografias","Observações","Critério SLA vinculado","Situação da NC"];
-  const a3=new Aba("Não conformidades",[10,8,8,22,40,11,40,12,16,18,16,18,44,30,30,14]);a3.titulo("Não conformidades",sub,H3.length);a3.cab(H3);
+  const H3=["Nº inspeção","Item nº","Código","Bloco","Descrição do item","Criticidade","Irregularidade identificada","Unidade","Restaurante","Fornecedor","Data da ocorrência","Responsável pela avaliação","Fotografias","Observações","Situação da NC"];
+  const a3=new Aba("Não conformidades",[10,8,8,22,40,11,40,12,16,18,16,18,44,30,14]);a3.titulo("Não conformidades",sub,H3.length);a3.cab(H3);
   for(const it of ncs){const r=i.resp[it.n];
     a3.linha([{v:num,s:S.int},{v:pad(k.get(it.n),3),s:S.int},{v:it.n,s:S.int},it.bloco,it.item,{v:it.criticidade,s:it.criticidade==="Alta"?S.alta:S.txt},r.irreg||"",i.unidade,i.restaurante,i.fornecedor,
-      r.em?{v:localIso(r.em),t:"dh"}:{v:i.data,t:"d"},i.avaliador,fotosDe(it.n).map(f=>f.nome).join("\n"),r.obs||"",slaNome(r.sla)||"",r.situacao||"Aberta"])}
+      r.em?{v:localIso(r.em),t:"dh"}:{v:i.data,t:"d"},i.avaliador,fotosDe(it.n).map(f=>f.nome).join("\n"),r.obs||"",r.situacao||"Aberta"])}
   if(!ncs.length)a3.linha([{v:"Nenhuma não conformidade nesta inspeção.",s:S.nota}]);
   a3.fimTabela();abas.push(a3);
 
@@ -204,18 +204,24 @@ function montarXlsx(o){
   a5.fimTabela();abas.push(a5);
 
   // 6) Apuração SLA (critérios originais da planilha contratual)
-  const a6=new Aba("Apuração SLA",[26,8,40,30,30,30,30,10,10,10,10,12]);a6.titulo("Apuração SLA · Critérios contratuais",sub,12);
+  const a6=new Aba("Apuração SLA",[26,8,40,30,30,30,30,10,10,10,10,12]);a6.titulo("Apuração SLA · Critérios contratuais",sub,11);
+  {const rb0=resumoBlocos(o),pg0=rb0.pct(rb0.total);
+   a6.linha([{v:"Esta inspeção no SLA",s:S.sub}]);
+   a6.linha([{v:"Critério",s:S.rot},{v:"Check lists de qualidade (Qualidade e segurança alimentar)",s:S.bold}]);a6.merges.push(`B${a6.rows.length}:G${a6.rows.length}`);
+   a6.linha([{v:"% de conformidade da inspeção",s:S.rot},{v:pg0??"-",s:S.pct}]);
+   a6.linha([{v:"Escala da planilha contratual",s:S.rot},{v:"Escala 0: 50% ou menos · Escala 1: 60% · Escala 2: 70% · Escala 3: 80% de conformidade em Auditoria de Qualidade",s:S.txt}]);a6.merges.push(`B${a6.rows.length}:G${a6.rows.length}`);
+   const r0=a6.linha([{v:"O checklist entra no SLA só por este critério. As não conformidades do checklist não viram notificação de outros critérios: as demais notificações são registradas diretamente nos itens do SLA (módulo de gestão contratual).",s:S.nota}],30);a6.merges.push(`A${r0}:K${r0}`);a6.vazia()}
   a6.linha([{v:"Critérios e percentuais (copiados da planilha contratual, sem alteração)",s:S.sub}]);
-  a6.cab(["Grupo","Peso","Critério","Escala 0 (Ruim)","Escala 1 (Regular)","Escala 2 (Bom)","Escala 3 (Ótimo/Meta)","% escala 3","% escala 2","% escala 1","% escala 0","NCs desta inspeção vinculadas"]);
-  for(const g of o.sla.grupos)for(const c of g.criterios){const e=c.escala||[];const vinc=ncs.filter(it=>i.resp[it.n].sla===c.id).length;
-    a6.linha([g.nome,{v:g.peso,s:S.pct},c.nome+(c.descricao?"\n"+c.descricao:""),e[0]||"",e[1]||"",e[2]||"",e[3]||"",{v:c.percentual[3]??"",s:S.pct},{v:c.percentual[2]??"",s:S.pct},{v:c.percentual[1]??"",s:S.pct},{v:c.percentual[0]??"",s:S.pct},{v:vinc||"",s:S.int}])}
+  a6.cab(["Grupo","Peso","Critério","Escala 0 (Ruim)","Escala 1 (Regular)","Escala 2 (Bom)","Escala 3 (Ótimo/Meta)","% escala 3","% escala 2","% escala 1","% escala 0"]);
+  for(const g of o.sla.grupos)for(const c of g.criterios){const e=c.escala||[];
+    a6.linha([g.nome,{v:g.peso,s:S.pct},c.nome+(c.descricao?"\n"+c.descricao:""),e[0]||"",e[1]||"",e[2]||"",e[3]||"",{v:c.percentual[3]??"",s:S.pct},{v:c.percentual[2]??"",s:S.pct},{v:c.percentual[1]??"",s:S.pct},{v:c.percentual[0]??"",s:S.pct}])}
   a6.fimTabela();a6.filtro=null;
   a6.vazia();a6.linha([{v:"Deflator (tabela de Gestão de Consequência)",s:S.sub}]);
   a6.linha([{v:"Pontuação total",s:S.head},{v:"Deflator",s:S.head}]);
   for(const d of o.sla.deflatorTabela)a6.linha([d.faixa,{v:d.deflator,s:S.pct}]);
   a6.vazia();a6.linha([{v:"Casos críticos (cada \"SIM\" reduz 45 pontos percentuais da pontuação)",s:S.sub}]);
   for(const c of o.sla.casosCriticos)a6.linha([{v:c,s:S.txt}]);
-  a6.vazia();{const r=a6.linha([{v:"Regras: as notificações são calculadas sobre o faturamento do mês em que ocorreram, e a aplicação financeira acontece no mês seguinte. A glosa só existe depois da validação da notificação. O faturamento e o demonstrativo mensal ficam no módulo de gestão contratual (Fase 2).",s:S.nota}],42);a6.merges.push(`A${r}:L${r}`)}
+  a6.vazia();{const r=a6.linha([{v:"Regras: as notificações são calculadas sobre o faturamento do mês em que ocorreram, e a aplicação financeira acontece no mês seguinte. A glosa só existe depois da validação da notificação. O faturamento e o demonstrativo mensal ficam no módulo de gestão contratual (Fase 2).",s:S.nota}],42);a6.merges.push(`A${r}:K${r}`)}
   abas.push(a6);
 
   // 7) Resumo gerencial
