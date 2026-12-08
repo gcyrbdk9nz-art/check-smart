@@ -272,7 +272,7 @@ function pendencias(){
   const semDesc=ncs.filter(it=>!(cur.resp[it.n].irreg||"").trim()),semFoto=ncs.filter(it=>!fotos.some(f=>f.item===it.n));
   const naoAval=ITENS.filter(it=>!(cur.resp[it.n]||{}).r);
   const cab=["unidade","restaurante","fornecedor","data","hora","avaliador"].filter(k=>!cur[k]);
-  return {ncs,semDesc,semFoto,naoAval,cab,bloqueia:semDesc.length+semFoto.length+cab.length>0};
+  return {ncs,semDesc,semFoto,naoAval,cab,bloqueia:semDesc.length+cab.length>0};
 }
 function telaRevisar(){
   const p=pendencias(),st=estat(cur);
@@ -283,16 +283,18 @@ function telaRevisar(){
    <div class="card">
     ${p.cab.length?`<div class="chk"><span class="ico bad">✕</span><div>Identificação incompleta. <button class="linkbtn" id="edD">Completar</button></div></div>`:`<div class="chk"><span class="ico good">✓</span><div>Identificação completa</div></div>`}
     ${p.semDesc.length?`<div class="chk"><span class="ico bad">✕</span><div><b>${p.semDesc.length} não conformidade(s) sem descrição:</b> ${lst(p.semDesc)}</div></div>`:p.ncs.length?`<div class="chk"><span class="ico good">✓</span><div>Todas as não conformidades estão descritas</div></div>`:""}
-    ${p.semFoto.length?`<div class="chk"><span class="ico bad">✕</span><div><b>${p.semFoto.length} não conformidade(s) sem foto:</b> ${lst(p.semFoto)}</div></div>`:p.ncs.length?`<div class="chk"><span class="ico good">✓</span><div>Todas as não conformidades têm foto</div></div>`:""}
+    ${p.semFoto.length?`<div class="chk"><span class="ico wrn">!</span><div><b>${p.semFoto.length} não conformidade(s) sem foto:</b> ${lst(p.semFoto)}. Dá para finalizar assim, mas o ideal é fotografar.</div></div>`:p.ncs.length?`<div class="chk"><span class="ico good">✓</span><div>Todas as não conformidades têm foto</div></div>`:""}
     ${p.naoAval.length?`<div class="chk"><span class="ico wrn">!</span><div><b>${p.naoAval.length} item(ns) não avaliado(s).</b> Vão para o relatório como NÃO AVALIADO. <button class="linkbtn" id="verPend">Ver pendentes</button></div></div>`:`<div class="chk"><span class="ico good">✓</span><div>Todos os ${ITENS.length} itens foram avaliados</div></div>`}
    </div>
    <p class="small muted">Depois de finalizada, a inspeção fica travada para edição (as fotos e respostas ficam preservadas como evidência). O app gera a planilha Excel e o arquivo ZIP automaticamente.</p>
-   <div class="bottom"><div class="in"><button class="btn" id="volt" style="flex:.45">Voltar</button><button class="btn pri big" id="fin" ${p.bloqueia?"disabled":""}>Finalizar inspeção e gerar relatório</button></div></div>`;
+   <div class="bottom"><div class="in"><button class="btn" id="volt" style="flex:.45">Voltar</button><button class="btn pri big" id="fin">Finalizar inspeção e gerar relatório</button></div></div>`;
   const ed=$("#edD");if(ed)ed.onclick=()=>go(`#i/${cur.id}/dados`);
   const vp=$("#verPend");if(vp)vp.onclick=()=>{filtro="pend";busca="";go(`#i/${cur.id}`)};
   $("#app").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{filtro="todos";busca=b.dataset.n;go(`#i/${cur.id}`)});
   $("#volt").onclick=()=>go(`#i/${cur.id}`);
   $("#fin").onclick=async()=>{
+    if(p.bloqueia){alerta((p.cab.length?"Complete a identificação da inspeção. ":"")+(p.semDesc.length?`Descreva a irregularidade dos itens não conformes: ${p.semDesc.map(it=>it.n).join(", ")}.`:""));return}
+    if(p.semFoto.length&&!await confirmar("Finalizar com NC sem foto?",`Os itens ${p.semFoto.map(it=>esc(it.n)).join(", ")} estão como não conformes e não têm foto. Depois de finalizar não dá para incluir.`,"Finalizar mesmo assim","Voltar e fotografar"))return;
     if(!await confirmar("Finalizar a inspeção nº "+num(cur)+"?",`${st.NC} não conformidade(s), ${fotos.length} foto(s)${p.naoAval.length?`, ${p.naoAval.length} item(ns) não avaliado(s)`:""}. Depois de finalizar, não será possível editar.`,"Finalizar e gerar relatório","Ainda não"))return;
     await finalizar()};
 }
