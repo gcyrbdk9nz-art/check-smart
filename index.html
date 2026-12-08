@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Check Smart</title>
+<meta name="theme-color" content="#0a0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Check Smart">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192-c1.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-c1.png">
+<!-- Segurança: o app só fala com o próprio site. Nada é enviado para outros endereços. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="top">
+  <button class="brand" id="goHome" aria-label="Início"><img src="icons/logo-c1.png" alt=""><span><b>Check</b><i>SMART</i></span></button>
+  <div class="top-r">
+    <span id="saveSt" class="save" aria-live="polite"></span>
+    <button class="ic" id="btnCfg" aria-label="Meus dados">⚙︎</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<!-- Entrada de câmera e galeria (escondidas) -->
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inGal" accept="image/*" multiple hidden>
+<input type="file" id="inRep" accept="image/*" hidden>
+
+<div id="modal" class="modal" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="dados/base.js"></script>
+<script src="relatorio.js"></script>
+<script src="app.js"></script>
+</body></html>

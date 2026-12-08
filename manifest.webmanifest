@@ -1,0 +1,17 @@
+{
+  "name": "Check Smart",
+  "short_name": "Check Smart",
+  "description": "Inspeção sanitária de restaurantes: checklist RDC 216 + CVS 3, fotos das não conformidades, Excel e ZIP.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0d12",
+  "theme_color": "#0a0d12",
+  "icons": [
+    {"src": "icons/icon-192-c1.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512-c1.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512-c1.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
