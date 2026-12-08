@@ -120,3 +120,15 @@ body.kb .bottom{display:none}
 .tema span{flex:1}.tema small{color:var(--muted);font-weight:700}
 .tema.on{border-color:var(--accent);background:rgba(43,224,140,.1)}
 .err .temas{outline:2px solid var(--nc);border-radius:12px}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--paper);border:1px solid var(--line);margin:6px 0 10px}
+.seg a{display:block;text-align:center;padding:12px 6px;border-radius:12px;font-weight:800;color:var(--muted);text-decoration:none}
+.seg a.on{background:var(--grad);color:var(--accent-ink)}
+.crit-opt{display:block;width:100%;text-align:left;padding:12px;border-radius:12px;background:var(--solid);border:1px solid var(--line);margin:6px 0}
+.crit-opt b{display:block;font-size:15px}.crit-opt small{color:var(--muted);display:block;margin-top:3px}
+.crit-opt.on{border-color:var(--accent);background:rgba(43,224,140,.1)}
+.grp{font-size:12px;font-weight:800;letter-spacing:.5px;color:var(--accent);margin:14px 0 2px;text-transform:uppercase}
+.st{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}
+.st-Registrada{background:var(--warn-soft);color:var(--warn)}.st-Em-análise{background:rgba(90,170,255,.16);color:#8cc4ff}.st-Validada{background:var(--ok-soft);color:var(--ok)}.st-Cancelada{background:var(--na-soft);color:var(--na)}.st-Aplicada{background:rgba(180,120,255,.18);color:#d2b0ff}
+.stbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:14px}.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}

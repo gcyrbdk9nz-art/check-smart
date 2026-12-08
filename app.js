@@ -21,8 +21,10 @@ const RES_TXT={C:"Conforme",NC:"Não conforme",NA:"Não aplicável","":"Não ava
 
 /* ---------- Armazenamento (IndexedDB) ---------- */
 let dbP=null;
-function db(){return dbP||(dbP=new Promise((ok,err)=>{const r=indexedDB.open("check-smart",1);
-  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("insp",{keyPath:"id"});const f=d.createObjectStore("fotos",{keyPath:"id"});f.createIndex("insp","insp");d.createObjectStore("meta",{keyPath:"k"})};
+function db(){return dbP||(dbP=new Promise((ok,err)=>{const r=indexedDB.open("check-smart",2);
+  r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);
+    if(!has("insp"))d.createObjectStore("insp",{keyPath:"id"});if(!has("fotos")){const f=d.createObjectStore("fotos",{keyPath:"id"});f.createIndex("insp","insp")}
+    if(!has("meta"))d.createObjectStore("meta",{keyPath:"k"});if(!has("notif"))d.createObjectStore("notif",{keyPath:"id"})};
   r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)}))}
 async function tx(store,mode,fn){const d=await db();return new Promise((ok,err)=>{const t=d.transaction(store,mode);const s=t.objectStore(store);let res;Promise.resolve(fn(s)).then(v=>res=v);t.oncomplete=()=>ok(res);t.onerror=()=>err(t.error);t.onabort=()=>err(t.error||new Error("abortado"))})}
 const req=r=>new Promise((ok,err)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)});
@@ -33,7 +35,7 @@ const fotosDe=id=>tx("fotos","readonly",s=>req(s.index("insp").getAll(id)));
 const allFotosMeta=()=>tx("fotos","readonly",s=>req(s.getAll())).then(a=>a.map(f=>({id:f.id,insp:f.insp,item:f.item})));
 const putFoto=f=>tx("fotos","readwrite",s=>req(s.put(f)));
 const delFoto=id=>tx("fotos","readwrite",s=>req(s.delete(id)));
-async function proximoNumero(){return tx("meta","readwrite",async s=>{const m=(await req(s.get("seq")))||{k:"seq",v:0};m.v++;s.put(m);return m.v})}
+async function proximoNumero(k){k=k||"seq";return tx("meta","readwrite",async s=>{const m=(await req(s.get(k)))||{k,v:0};m.v++;s.put(m);return m.v})}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
 /* ---------- Configuração ---------- */
@@ -109,6 +111,7 @@ async function rota(){
   const h=location.hash.replace(/^#/,"");const m=h.match(/^i\/(\d+)(?:\/(\w+))?$/);
   $("#saveSt").textContent="";
   if(h==="nova")return telaDados(null);
+  if(h==="n"||h.startsWith("n/")){cur=null;limparUrls();fotos=[];return window.CSNotif.rota(h)}
   if(m){const id=+m[1];if(!cur||cur.id!==id){const i=await getInsp(id);if(!i){go("#");return}cur=i;limparUrls();fotos=await fotosDe(id);ultimoZip=null;filtro="todos";busca="";abertos=new Set()}
     if(m[2]==="dados"&&cur.status!=="finalizada")return telaDados(cur);
     if(m[2]==="revisar"&&cur.status!=="finalizada")return telaRevisar();
@@ -119,13 +122,14 @@ async function rota(){
 }
 
 /* ---------- Início: lista de inspeções ---------- */
+const abasInicio=a=>`<div class="seg"><a href="#" class="${a==="i"?"on":""}">Inspeções</a><a href="#n" class="${a==="n"?"on":""}">Notificações SLA</a></div>`;
 let filtroIni="todas",buscaIni="";
 async function telaInicio(){
   const lista=(await allInsp()).sort((a,b)=>b.id-a.id);const fm=await allFotosMeta();
   const nFotos=id=>fm.filter(f=>f.insp===id).length;
   const app=$("#app");
   const c=cfg();
-  app.innerHTML=`<h1>Inspeções</h1><p class="muted small">${c.nome?`Avaliador: <b>${esc(c.nome)}</b>`:`<button class="linkbtn" id="cfgLink">Informe seu nome em ⚙︎ Meus dados</button>`}</p>
+  app.innerHTML=`${abasInicio("i")}<p class="muted small">${c.nome?`Avaliador: <b>${esc(c.nome)}</b>`:`<button class="linkbtn" id="cfgLink">Informe seu nome em ⚙︎ Meus dados</button>`}</p>
     <div class="kpis"><div class="kpi"><b>${lista.length}</b><span>inspeções</span></div><div class="kpi ok"><b>${lista.filter(i=>i.status==="finalizada").length}</b><span>finalizadas</span></div><div class="kpi"><b>${lista.filter(i=>i.status!=="finalizada").length}</b><span>em andamento</span></div></div>
     <div style="margin:14px 0"><input type="search" id="bIni" placeholder="Buscar por nº, restaurante, fornecedor…" value="${esc(buscaIni)}"></div>
     <div class="chips">${[["todas","Todas"],["andamento","Em andamento"],["finalizada","Finalizadas"]].map(([k,t])=>`<button class="chip ${filtroIni===k?"on":""}" data-f="${k}">${t}</button>`).join("")}</div>
@@ -405,4 +409,4 @@ async function config(){
 
 /* ---------- Início ---------- */
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
-rota();
+document.addEventListener("DOMContentLoaded",rota);

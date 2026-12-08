@@ -1,7 +1,7 @@
 // Check Smart: funciona sem internet. Troque VERSION a cada publicação.
 // O site github.io tem outros apps: este só mexe nos caches com o prefixo "cs-".
-const VERSION = "cs-5-sla-checklist";
-const CORE = ["./","index.html","app.css","app.js","relatorio.js","dados/base.js","manifest.webmanifest",
+const VERSION = "cs-7-notificacoes";
+const CORE = ["./","index.html","app.css","app.js","relatorio.js","notif.js","dados/base.js","manifest.webmanifest",
   "icons/icon-192-c1.png","icons/icon-512-c1.png","icons/apple-touch-icon-c1.png","icons/logo-c1.png",
   "fonts/plus-jakarta-sans-latin-400-normal.woff2","fonts/plus-jakarta-sans-latin-500-normal.woff2","fonts/plus-jakarta-sans-latin-600-normal.woff2","fonts/plus-jakarta-sans-latin-700-normal.woff2","fonts/plus-jakarta-sans-latin-800-normal.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

@@ -240,14 +240,16 @@ function montarXlsx(o){
   a7.vazia();{const r=a7.linha([{v:"% de conformidade = Conformes ÷ (Conformes + Não conformes), como na aba Resumo do checklist original. Não aplicáveis e não avaliados ficam fora da conta.",s:S.nota}],28);a7.merges.push(`A${r}:H${r}`)}
   abas.push(a7);
 
-  // Arquivo
+  return pacote(abas,`Inspeção ${num} · ${i.restaurante}`,i.avaliador,o.geradoEm);
+}
+function pacote(abas,titulo,autor,geradoEm){
   const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
   const sheets=abas.map(a=>a.xml());
   const defs=abas.map((a,ix)=>a.filtro?`<definedName name="_xlnm._FilterDatabase" localSheetId="${ix}" hidden="1">'${xesc(a.nome)}'!$${a.filtro.replace(/(\d+)/g,"$$$1").replace(":",":$")}</definedName>`:"").join("");
   const files=[
     ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${abas.map((a,ix)=>`<Override PartName="/xl/worksheets/sheet${ix+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
     ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
-    ["docProps/core.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Inspeção ${num} · ${xesc(i.restaurante)}</dc:title><dc:creator>${xesc(i.avaliador||"Check Smart")}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${o.geradoEm.toISOString().replace(/\.\d+Z$/,"Z")}</dcterms:created></cp:coreProperties>`],
+    ["docProps/core.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xesc(titulo)}</dc:title><dc:creator>${xesc(autor||"Check Smart")}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${geradoEm.toISOString().replace(/\.\d+Z$/,"Z")}</dcterms:created></cp:coreProperties>`],
     ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook ${NS}><bookViews><workbookView activeTab="0"/></bookViews><sheets>${abas.map((a,ix)=>`<sheet name="${xesc(a.nome)}" sheetId="${ix+1}" r:id="rId${ix+1}"/>`).join("")}</sheets>${defs?`<definedNames>${defs}</definedNames>`:""}</workbook>`],
     ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${abas.map((a,ix)=>`<Relationship Id="rId${ix+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${ix+1}.xml"/>`).join("")}<Relationship Id="rId${abas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ["xl/styles.xml",STYLES],
@@ -257,5 +259,29 @@ function montarXlsx(o){
   return zip(files);
 }
 
-G.CSRel={sha256Hex,zip,verificarZip,montarXlsx,nomes,resumoBlocos,slug,pad,dataBr,RES};
+/* Notificação contratual: planilha com a notificação e as evidências.
+   o: {n (notificação), crit {grupo,peso,nome,descricao,escala,percentual}, fotos [{nome,caminho,legenda,em,size,sha}], geradoEm} */
+function montarXlsxNotif(o){
+  const n=o.n,c=o.crit||{},ger=o.geradoEm.toLocaleString("pt-BR");
+  const sub=`Notificação ${n.numero} · ${n.restaurante} (${n.unidade}) · Fornecedor: ${n.fornecedor} · Gerado em ${ger}`;
+  const a1=new Aba("Notificação",[34,90]);a1.titulo("CHECK SMART · Notificação contratual (SLA)",sub,2);
+  const lin=(r,v,t)=>a1.linha([{v:r,s:S.rot},t?{v,t,s:t==="d"?S.data:S.dh}:{v:v??"",s:S.txt}]);
+  a1.linha([{v:"Dados da notificação",s:S.sub}]);
+  lin("Número da notificação",n.numero);lin("Data da ocorrência",n.data,"d");lin("Horário",n.hora);lin("Unidade",n.unidade);lin("Restaurante",n.restaurante);lin("Fornecedor",n.fornecedor);
+  lin("Descrição da irregularidade",n.descricao);lin("Responsável pelo registro",n.responsavel);lin("Status","Registrada");
+  const ym=x=>x?x.slice(5,7)+"/"+x.slice(0,4):"";lin("Competência (base de cálculo)",ym(n.competencia));lin("Mês de aplicação financeira",ym(n.aplicacao));lin("Fotografias",o.fotos.length);
+  lin("Registrada no app em",localIso(n.criadaEm),"dh");lin("Relatório gerado em",localIso(+o.geradoEm),"dh");
+  a1.vazia();a1.linha([{v:"Critério contratual de SLA (copiado da planilha contratual)",s:S.sub}]);
+  lin("Grupo",c.grupo);lin("Peso do grupo",c.peso!=null?Math.round(c.peso*100)+"%":"");lin("Critério",c.nome);lin("Descrição do critério",c.descricao);
+  const e=c.escala||[];["Escala 3 (Ótimo/Meta)","Escala 2 (Bom)","Escala 1 (Regular)","Escala 0 (Ruim)"].forEach((t,k)=>{const esc=3-k;lin(t,(e[esc]||"")+(c.percentual&&c.percentual[esc]!=null?`  ·  ${(c.percentual[esc]*100).toLocaleString("pt-BR",{maximumFractionDigits:2})}%`:""))});
+  a1.vazia();{const r=a1.linha([{v:"Regras: a notificação é calculada sobre o faturamento do mês em que ocorreu (competência) e aplicada financeiramente no mês seguinte. Cada notificação registrada conta no critério do SLA do mês (0 notificações = escala 3; 1 = 2; 2 = 1; 3 ou mais = 0).",s:S.nota}],42);a1.merges.push(`A${r}:B${r}`)}
+  if((n.historico||[]).length){a1.vazia();a1.linha([{v:"Histórico",s:S.sub}]);for(const h of n.historico)a1.linha([{v:localIso(h.em),t:"dh"},{v:h.ev+(h.det?" · "+h.det:""),s:S.txt}])}
+  const a2=new Aba("Evidências fotográficas",[10,44,30,18,10,66]);a2.titulo("Evidências fotográficas",sub+" · Abra a planilha de dentro da pasta extraída do .zip para os links funcionarem",6);
+  a2.cab(["Foto nº","Arquivo (clique para abrir)","Legenda","Data e hora da foto","Tamanho (KB)","SHA-256"]);
+  o.fotos.forEach((f,k)=>a2.linha([{v:pad(k+1,2),s:S.int},{v:f.nome,s:S.link,link:f.caminho},f.legenda||"",{v:localIso(f.em),t:"dh"},{v:Math.round(f.size/1024),s:S.int},{v:f.sha,s:S.nota}]));
+  if(!o.fotos.length)a2.linha([{v:"Nenhuma fotografia.",s:S.nota}]);a2.fimTabela();
+  return pacote([a1,a2],`Notificação ${n.numero}`,n.responsavel,o.geradoEm);
+}
+
+G.CSRel={sha256Hex,zip,verificarZip,montarXlsx,montarXlsxNotif,nomes,resumoBlocos,slug,pad,dataBr,RES};
 })(window);
