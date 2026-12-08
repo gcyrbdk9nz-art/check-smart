@@ -6,6 +6,9 @@ const ITENS=B.checklist.itens,BLOCOS=B.checklist.blocos,SLA=B.sla;
 const KIDX=new Map(ITENS.map((it,i)=>[it.n,i+1]));
 const ITEM=new Map(ITENS.map(it=>[it.n,it]));
 const blocoNome=b=>b.replace(/^\d+\.\s*/,"");
+/* Temas (blocos) escolhidos para a inspeção. Inspeção antiga sem temas = todos. */
+const temasDe=i=>(i&&i.temas&&i.temas.length)?BLOCOS.filter(b=>i.temas.includes(b)):BLOCOS;
+const itensDe=i=>{const t=new Set(temasDe(i).map(blocoNome));return ITENS.filter(it=>t.has(it.bloco))};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=R.pad,num=i=>pad(i.id,6);
@@ -131,8 +134,8 @@ async function telaInicio(){
   const desenhar=()=>{const q=buscaIni.trim()?R.slug(buscaIni):"";const l=lista.filter(i=>(filtroIni==="todas"||(filtroIni==="finalizada"?i.status==="finalizada":i.status!=="finalizada"))&&(!q||R.slug([num(i),i.restaurante,i.unidade,i.fornecedor,i.avaliador,i.tipo||""].join(" ")).includes(q)));
     $("#lst").innerHTML=l.length?l.map(i=>{const st=estat(i);return `<button class="card insp" data-id="${i.id}"><div class="l1"><span class="num">Nº ${num(i)} · ${isoBr(i.data)} ${esc(i.hora||"")}</span><span class="tag ${i.status==="finalizada"?"ok":"rasc"}">${i.status==="finalizada"?"Finalizada":"Em andamento"}</span></div>
       <div class="nm">${esc(i.restaurante)}</div><div class="small muted">${esc(i.unidade)} · ${esc(i.fornecedor)}</div>
-      <div class="small" style="margin-top:6px">${st.aval}/${ITENS.length} avaliados · <span class="${st.NC?"bad":""}">${st.NC} NC</span> · ${nFotos(i.id)} fotos${st.pct!=null?` · ${Math.round(st.pct*100)}% conforme`:""}</div>
-      <div class="bar"><i style="width:${Math.round(st.aval/ITENS.length*100)}%"></i></div></button>`}).join(""):`<div class="empty">${lista.length?"Nada encontrado.":"Nenhuma inspeção ainda.<br>Toque em <b>＋ Nova inspeção</b> para começar."}</div>`};
+      <div class="small" style="margin-top:6px">${st.aval}/${st.total} avaliados · ${temasDe(i).length===BLOCOS.length?"todos os temas":temasDe(i).length===1?esc(temasDe(i)[0]):temasDe(i).length+" temas"} · <span class="${st.NC?"bad":""}">${st.NC} NC</span> · ${nFotos(i.id)} fotos${st.pct!=null?` · ${Math.round(st.pct*100)}% conforme`:""}</div>
+      <div class="bar"><i style="width:${Math.round(st.aval/st.total*100)}%"></i></div></button>`}).join(""):`<div class="empty">${lista.length?"Nada encontrado.":"Nenhuma inspeção ainda.<br>Toque em <b>＋ Nova inspeção</b> para começar."}</div>`};
   desenhar();
   $("#bIni").oninput=e=>{buscaIni=e.target.value;desenhar()};
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filtroIni=b.dataset.f;app.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on",x===b));desenhar()});
@@ -140,7 +143,7 @@ async function telaInicio(){
   $("#nova").onclick=()=>go("#nova");
   const cl=$("#cfgLink");if(cl)cl.onclick=config;
 }
-function estat(i){const s={C:0,NC:0,NA:0,aval:0,alta:0};for(const it of ITENS){const r=(i.resp[it.n]||{}).r;if(r){s.aval++;s[r]++;if(r==="NC"&&it.criticidade==="Alta")s.alta++}}
+function estat(i){const its=itensDe(i);const s={C:0,NC:0,NA:0,aval:0,alta:0,total:its.length};for(const it of its){const r=(i.resp[it.n]||{}).r;if(r){s.aval++;s[r]++;if(r==="NC"&&it.criticidade==="Alta")s.alta++}}
   s.pct=(s.C+s.NC)?s.C/(s.C+s.NC):null;return s}
 
 /* ---------- Identificação ---------- */
@@ -160,6 +163,9 @@ async function telaDados(i){
     <div class="row"><label class="fld" data-k="data"><span>Data <em>*</em></span><input type="text" id="fData" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" value="${isoBr(v.data)}"></label>
     <label class="fld" data-k="hora"><span>Horário <em>*</em></span><input type="text" id="fHora" inputmode="numeric" placeholder="hh:mm" maxlength="5" value="${esc(v.hora)}"></label></div>
     <label class="fld" data-k="avaliador"><span>Responsável pela avaliação <em>*</em></span><input type="text" id="fAval" value="${esc(v.avaliador)}" maxlength="80"></label>
+    <div class="fld" data-k="temas"><span>Temas desta inspeção <em>*</em> <button type="button" class="linkbtn small" id="tTodos" style="float:right">Marcar todos</button></span>
+      <div class="temas">${BLOCOS.map(b=>{const n=ITENS.filter(it=>it.bloco===blocoNome(b)).length;const on=(v.temas&&v.temas.length?v.temas:[]).includes(b);return `<label class="tema ${on?"on":""}"><input type="checkbox" value="${esc(b)}" ${on?"checked":""}><span>${esc(b)}</span><small>${n}</small></label>`}).join("")}</div>
+      <div class="small muted" id="tRes" style="margin-top:6px"></div></div>
     <label class="fld"><span>Observações gerais</span><textarea id="fObs" maxlength="2000">${esc(v.obsGerais)}</textarea></label>
    </div>
    <div class="row" style="margin:14px 0 30px"><button class="btn" id="voltar" style="flex:.5">Voltar</button><button class="btn pri big" id="ok">${nova?"Iniciar checklist →":"Salvar"}</button></div>${nova?"":`<button class="btn danger" id="excluir" style="margin-bottom:30px">Excluir esta inspeção (rascunho)</button>`}`;
@@ -168,6 +174,10 @@ async function telaDados(i){
   mask($("#fHora"),d=>d.length>2?`${d.slice(0,2)}:${d.slice(2,4)}`:d);
   $("#fUni").onchange=e=>{v.unidade=e.target.value;v.restaurante="";$("#fRest").innerHTML=restOpts(v.unidade);$("#wOutro").classList.add("hide")};
   $("#fRest").onchange=e=>$("#wOutro").classList.toggle("hide",e.target.value!=="__outro");
+  const temaRes=()=>{const sel=[...document.querySelectorAll(".tema input:checked")].map(x=>x.value);const n=ITENS.filter(it=>sel.map(blocoNome).includes(it.bloco)).length;$("#tRes").textContent=sel.length?`${sel.length} tema(s) · ${n} perguntas`:"Escolha um ou mais temas";$("#tTodos").textContent=sel.length===BLOCOS.length?"Desmarcar todos":"Marcar todos"};
+  document.querySelectorAll(".tema input").forEach(x=>x.onchange=()=>{x.parentElement.classList.toggle("on",x.checked);document.querySelector("[data-k=temas]").classList.remove("err");temaRes()});
+  $("#tTodos").onclick=()=>{const all=document.querySelectorAll(".tema input");const marcar=[...all].some(x=>!x.checked);all.forEach(x=>{x.checked=marcar;x.parentElement.classList.toggle("on",marcar)});temaRes()};
+  temaRes();
   $("#voltar").onclick=()=>history.length>1?history.back():go("#");
   if(!nova)$("#excluir").onclick=async()=>{
     if(!await confirmar("Excluir a inspeção nº "+num(i)+"?","Ela ainda não foi finalizada. As respostas e <b>todas as fotos</b> dela serão apagadas deste aparelho. Isso não pode ser desfeito.","Excluir tudo","Manter",true))return;
@@ -175,15 +185,17 @@ async function telaDados(i){
     for(const f of fotos)await delFoto(f.id);await tx("insp","readwrite",s=>req(s.delete(i.id)));cur=null;toast("Inspeção excluída");go("#")};
   $("#ok").onclick=async()=>{
     const d={unidade:$("#fUni").value,restaurante:$("#fRest").value==="__outro"?$("#fRestO").value.trim():$("#fRest").value,fornecedor:$("#fForn").value.trim(),
-      data:brIso($("#fData").value),hora:/^([01]\d|2[0-3]):[0-5]\d$/.test($("#fHora").value)?$("#fHora").value:"",avaliador:$("#fAval").value.trim(),obsGerais:$("#fObs").value.trim()};
+      data:brIso($("#fData").value),hora:/^([01]\d|2[0-3]):[0-5]\d$/.test($("#fHora").value)?$("#fHora").value:"",avaliador:$("#fAval").value.trim(),obsGerais:$("#fObs").value.trim(),temas:[...document.querySelectorAll(".tema input:checked")].map(x=>x.value)};
     const falta=[];document.querySelectorAll(".fld").forEach(f=>f.classList.remove("err"));
     const marca=(k,t)=>{falta.push(t);const f=document.querySelector(`[data-k="${k}"]`);if(f)f.classList.add("err")};
     if(!d.unidade)marca("unidade","Unidade");if(!d.restaurante)marca($("#fRest").value==="__outro"?"restaurante2":"restaurante","Restaurante");if(!d.fornecedor)marca("fornecedor","Fornecedor");
-    if(!d.data)marca("data","Data (dd/mm/aaaa)");if(!d.hora)marca("hora","Horário (hh:mm)");if(!d.avaliador)marca("avaliador","Responsável pela avaliação");
+    if(!d.data)marca("data","Data (dd/mm/aaaa)");if(!d.hora)marca("hora","Horário (hh:mm)");if(!d.avaliador)marca("avaliador","Responsável pela avaliação");if(!d.temas.length)marca("temas","Temas desta inspeção");
     if(falta.length){alerta("Preencha: "+falta.join(", ")+".");return}
     if(!cfg().nome){setCfg({...cfg(),nome:d.avaliador})}
     if(nova){const id=await proximoNumero();cur={id,...d,status:"rascunho",resp:{},criadaEm:Date.now(),historico:[]};fotos=[];limparUrls();log("Inspeção criada",`Nº ${pad(id,6)}`);await putInsp(cur);location.replace("#i/"+id)}
-    else{const mud=Object.keys(d).filter(k=>(i[k]||"")!==d[k]);if(mud.length){Object.assign(cur,d);log("Identificação alterada",mud.join(", "));salvar(true)}go("#i/"+i.id)}
+    else{const fora=Object.keys(cur.resp).filter(n=>cur.resp[n].r&&ITEM.get(n)&&!d.temas.map(blocoNome).includes(ITEM.get(n).bloco)).length+fotos.filter(f=>!d.temas.map(blocoNome).includes((ITEM.get(f.item)||{}).bloco)).length;
+      if(fora&&!await confirmar("Tirar temas já respondidos?",`Há respostas ou fotos em temas que você desmarcou. Elas ficam guardadas, mas não entram no relatório (a não ser que você marque o tema de novo).`,"Continuar","Voltar"))return;
+      const mud=Object.keys(d).filter(k=>k==="temas"?JSON.stringify(temasDe(i))!==JSON.stringify(temasDe(d)):(i[k]||"")!==d[k]);if(mud.length){Object.assign(cur,d);log("Identificação alterada",mud.join(", "));salvar(true)}go("#i/"+i.id)}
   };
 }
 
@@ -217,7 +229,7 @@ function passa(it){const r=cur.resp[it.n]||{};
 function itensDoBloco(b){return ITENS.filter(it=>it.bloco===blocoNome(b)&&passa(it)).map(htmlItem).join("")+(cur.status!=="finalizada"&&filtro!=="NC"&&filtro!=="foto"?`<button class="btn small" data-a="todosC" data-b="${esc(b)}" style="min-height:44px;margin-bottom:6px">Marcar os pendentes deste bloco como Conforme</button>`:"")}
 function desenharLista(){
   const filtrando=filtro!=="todos"||busca.trim();
-  $("#lista").innerHTML=BLOCOS.map(b=>{const its=ITENS.filter(it=>it.bloco===blocoNome(b));const vis=its.filter(passa);if(!vis.length)return "";
+  $("#lista").innerHTML=temasDe(cur).map(b=>{const its=ITENS.filter(it=>it.bloco===blocoNome(b));const vis=its.filter(passa);if(!vis.length)return "";
     const st=contaBloco(its);const aberto=filtrando||abertos.has(b);
     return `<details class="bloco" data-b="${esc(b)}" ${aberto?"open":""}><summary><span>${esc(b)}</span><small data-sb="${esc(b)}">${resumoBloco(st,its.length)}</small></summary><div class="its">${aberto?itensDoBloco(b):""}</div></details>`}).join("")||`<div class="empty">Nenhum item encontrado.</div>`;
 }
@@ -243,7 +255,7 @@ function htmlItem(it){
 }
 function atualizarItem(n){const el=document.getElementById("it-"+n);if(el){el.outerHTML=htmlItem(ITEM.get(n))}
   const it=ITEM.get(n);if(it){const b=BLOCOS.find(x=>blocoNome(x)===it.bloco);const s=document.querySelector(`[data-sb="${CSS.escape(b)}"]`);if(s){const its=ITENS.filter(x=>x.bloco===it.bloco);s.innerHTML=resumoBloco(contaBloco(its),its.length)}}}
-function atualizarProg(){const st=estat(cur);const t=$("#pTxt");if(!t)return;t.innerHTML=`${st.aval}/${ITENS.length} · <span class="${st.NC?"bad":""}">${st.NC} NC</span> · ${fotos.length} 📷`;$("#pBar").style.width=Math.round(st.aval/ITENS.length*100)+"%"}
+function atualizarProg(){const st=estat(cur);const t=$("#pTxt");if(!t)return;t.innerHTML=`${st.aval}/${st.total} · <span class="${st.NC?"bad":""}">${st.NC} NC</span> · ${fotos.length} 📷`;$("#pBar").style.width=Math.round(st.aval/st.total*100)+"%"}
 async function cliqueLista(e){
   const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a;
   if(a==="todosC"){const bl=b.dataset.b;const its=ITENS.filter(it=>it.bloco===blocoNome(bl)&&!(cur.resp[it.n]||{}).r);if(!its.length){toast("Não há pendentes neste bloco");return}
@@ -268,9 +280,9 @@ async function cliqueLista(e){
 
 /* ---------- Revisão ---------- */
 function pendencias(){
-  const ncs=ITENS.filter(it=>(cur.resp[it.n]||{}).r==="NC");
+  const ncs=itensDe(cur).filter(it=>(cur.resp[it.n]||{}).r==="NC");
   const semDesc=ncs.filter(it=>!(cur.resp[it.n].irreg||"").trim()),semFoto=ncs.filter(it=>!fotos.some(f=>f.item===it.n));
-  const naoAval=ITENS.filter(it=>!(cur.resp[it.n]||{}).r);
+  const naoAval=itensDe(cur).filter(it=>!(cur.resp[it.n]||{}).r);
   const cab=["unidade","restaurante","fornecedor","data","hora","avaliador"].filter(k=>!cur[k]);
   return {ncs,semDesc,semFoto,naoAval,cab,bloqueia:semDesc.length+cab.length>0};
 }
@@ -284,7 +296,7 @@ function telaRevisar(){
     ${p.cab.length?`<div class="chk"><span class="ico bad">✕</span><div>Identificação incompleta. <button class="linkbtn" id="edD">Completar</button></div></div>`:`<div class="chk"><span class="ico good">✓</span><div>Identificação completa</div></div>`}
     ${p.semDesc.length?`<div class="chk"><span class="ico bad">✕</span><div><b>${p.semDesc.length} não conformidade(s) sem descrição:</b> ${lst(p.semDesc)}</div></div>`:p.ncs.length?`<div class="chk"><span class="ico good">✓</span><div>Todas as não conformidades estão descritas</div></div>`:""}
     ${p.semFoto.length?`<div class="chk"><span class="ico wrn">!</span><div><b>${p.semFoto.length} não conformidade(s) sem foto:</b> ${lst(p.semFoto)}. Dá para finalizar assim, mas o ideal é fotografar.</div></div>`:p.ncs.length?`<div class="chk"><span class="ico good">✓</span><div>Todas as não conformidades têm foto</div></div>`:""}
-    ${p.naoAval.length?`<div class="chk"><span class="ico wrn">!</span><div><b>${p.naoAval.length} item(ns) não avaliado(s).</b> Vão para o relatório como NÃO AVALIADO. <button class="linkbtn" id="verPend">Ver pendentes</button></div></div>`:`<div class="chk"><span class="ico good">✓</span><div>Todos os ${ITENS.length} itens foram avaliados</div></div>`}
+    ${p.naoAval.length?`<div class="chk"><span class="ico wrn">!</span><div><b>${p.naoAval.length} item(ns) não avaliado(s) nos temas escolhidos.</b> Vão para o relatório como NÃO AVALIADO. <button class="linkbtn" id="verPend">Ver pendentes</button></div></div>`:`<div class="chk"><span class="ico good">✓</span><div>Todos os ${st.total} itens dos temas escolhidos foram avaliados</div></div>`}
    </div>
    <p class="small muted">Depois de finalizada, a inspeção fica travada para edição (as fotos e respostas ficam preservadas como evidência). O app gera a planilha Excel e o arquivo ZIP automaticamente.</p>
    <div class="bottom"><div class="in"><button class="btn" id="volt" style="flex:.45">Voltar</button><button class="btn pri big" id="fin">Finalizar inspeção e gerar relatório</button></div></div>`;
@@ -300,11 +312,11 @@ function telaRevisar(){
 }
 async function finalizar(){
   const t=Date.now();
-  for(const it of ITENS){const fs=nomesProvisorios(it.n);fs.forEach((f,k)=>{f.ord=k+1;f.k=KIDX.get(it.n);f.nome=R.nomes.foto(cur,f.k,f.ord);f.caminho=R.nomes.caminhoFoto(cur,f.k,f.ord)})}
+  for(const it of itensDe(cur)){const fs=nomesProvisorios(it.n);fs.forEach((f,k)=>{f.ord=k+1;f.k=KIDX.get(it.n);f.nome=R.nomes.foto(cur,f.k,f.ord);f.caminho=R.nomes.caminhoFoto(cur,f.k,f.ord)})}
   for(const f of fotos){f.sha=await R.sha256Hex(new Uint8Array(await f.blob.arrayBuffer()));await putFoto(f)}
   cur.status="finalizada";cur.finalizadaEm=t;
   cur.codigo=await R.sha256Hex(JSON.stringify({id:cur.id,unidade:cur.unidade,restaurante:cur.restaurante,fornecedor:cur.fornecedor,data:cur.data,hora:cur.hora,avaliador:cur.avaliador,tipo:cur.tipo,obs:cur.obsGerais,
-    resp:ITENS.map(it=>{const r=cur.resp[it.n]||{};return [it.n,r.r||"",r.irreg||"",r.obs||"",r.sla||""]}),fotos:fotos.map(f=>[f.nome,f.sha,f.legenda||""]).sort()}));
+    temas:temasDe(cur),resp:itensDe(cur).map(it=>{const r=cur.resp[it.n]||{};return [it.n,r.r||"",r.irreg||"",r.obs||"",r.sla||""]}),fotos:fotos.filter(f=>f.nome).map(f=>[f.nome,f.sha,f.legenda||""]).sort()}));
   log("Inspeção finalizada",`${estat(cur).NC} NC, ${fotos.length} fotos`);await putInsp(cur);
   go(`#i/${cur.id}`);
 }
@@ -312,8 +324,8 @@ async function finalizar(){
 /* ---------- Relatório: Excel + ZIP ---------- */
 async function gerarZip(){
   const geradoEm=new Date(),pasta=R.nomes.pasta(cur),zipNome=R.nomes.zip(cur);
-  const fs=fotos.slice().sort((a,b)=>a.k-b.k||a.ord-b.ord);
-  const xlsx=R.montarXlsx({insp:cur,itens:ITENS,blocos:BLOCOS,fotos:fs,sla:SLA,notifs:[],geradoEm,zipNome,codigo:cur.codigo});
+  const fs=fotos.filter(f=>f.nome).sort((a,b)=>a.k-b.k||a.ord-b.ord);
+  const xlsx=R.montarXlsx({insp:cur,itens:itensDe(cur),blocos:temasDe(cur),fotos:fs,sla:SLA,notifs:[],geradoEm,zipNome,codigo:cur.codigo});
   const arquivos=[{name:`${pasta}/${R.nomes.xlsx(cur)}`,data:xlsx}];
   for(const f of fs)arquivos.push({name:`${pasta}/${f.caminho}`,data:new Uint8Array(await f.blob.arrayBuffer())});
   const bytes=R.zip(arquivos);
@@ -357,7 +369,7 @@ async function telaFinalizada(semGerar){
    <h2>Não conformidades</h2><div id="ncs"></div>
    <div class="row" style="margin-top:12px"><button class="btn" id="verTodos">Ver checklist completo</button><button class="btn" id="hist">Histórico</button></div>
    <p class="small muted">Código de verificação: <span style="word-break:break-all">${esc(cur.codigo||"")}</span></p>`;
-  const ncs=ITENS.filter(it=>(cur.resp[it.n]||{}).r==="NC");
+  const ncs=itensDe(cur).filter(it=>(cur.resp[it.n]||{}).r==="NC");
   $("#ncs").innerHTML=ncs.length?ncs.map(htmlItem).join(""):`<div class="empty">Nenhuma não conformidade.</div>`;
   $("#ncs").onclick=e=>{const b=e.target.closest("[data-a=ver]");if(b)verFoto(b.dataset.id)};
   $("#verTodos").onclick=()=>{filtro="todos";busca="";telaChecklistLeitura()};

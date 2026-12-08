@@ -113,3 +113,10 @@ body.kb .bottom{display:none}
 .empty{text-align:center;padding:30px 10px;color:var(--muted)}
 .pill{display:inline-flex;gap:6px;align-items:center}
 .hide,[hidden]{display:none!important}
+
+.temas{display:grid;gap:6px}
+.tema{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--solid);border:1px solid var(--line);font-size:14px;font-weight:600}
+.tema input{width:22px;height:22px;accent-color:#2be08c;flex:none}
+.tema span{flex:1}.tema small{color:var(--muted);font-weight:700}
+.tema.on{border-color:var(--accent);background:rgba(43,224,140,.1)}
+.err .temas{outline:2px solid var(--nc);border-radius:12px}
