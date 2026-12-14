@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Check Smart</title>
 <meta name="theme-color" content="#0a0d12">
+<script src="tema.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,7 +22,13 @@
   <button class="brand" id="goHome" aria-label="Início"><img src="icons/logo-c1.png" alt=""><span><b>Check</b><i>SMART</i></span></button>
   <div class="top-r">
     <span id="saveSt" class="save" aria-live="polite"></span>
+    <button class="ic theme-btn" id="themeBtn" aria-label="Escolher cor do app" aria-haspopup="true" aria-expanded="false"><i></i></button>
     <button class="ic" id="btnCfg" aria-label="Meus dados">⚙︎</button>
+    <div class="theme-menu" id="themeMenu" role="radiogroup" aria-label="Cor do app" hidden>
+      <b>COR DO APP</b>
+      <button type="button" role="radio" data-theme-opt="aurora" aria-checked="true"><span class="sw sw-aurora"></span>Aurora (verde-azul)</button>
+      <button type="button" role="radio" data-theme-opt="rose" aria-checked="false"><span class="sw sw-rose"></span>Rosé (rosa)</button>
+    </div>
   </div>
 </header>
 
